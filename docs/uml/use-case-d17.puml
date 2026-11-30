@@ -1,0 +1,57 @@
+@startuml
+title Use Case Sistem Bank Darah D17
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam dpi 250
+skinparam linetype ortho
+
+actor "Petugas UDD\nOperator GUI" as Petugas
+actor "Pendonor\nAktor domain" as Donor
+actor "Rumah Sakit\nAktor domain" as RS
+
+rectangle "Smart Blood Donation and Distribution System" {
+  usecase "UC01\nPendaftaran dan\npenjadwalan donor" as UC01
+  usecase "UC02\nSkrining ulang dan\npenerimaan donasi" as UC02
+  usecase "UC03\nPengajuan permintaan\ndarah" as UC03
+  usecase "UC04\nDistribusi prioritas\ndan FEFO" as UC04
+  usecase "UC05\nPembatalan permintaan" as UC05
+  usecase "UC06\nMelihat dashboard\ndan peringatan" as UC06
+  usecase "UC07\nMencari dan mengelola\ninventaris" as UC07
+  usecase "UC08\nMendaftarkan\nrumah sakit" as UC08
+  usecase "UC09\nMengubah data\npendonor" as UC09
+  usecase "UC10\nMelihat riwayat\ndistribusi" as UC10
+}
+
+Petugas -- UC01
+Petugas -- UC02
+Petugas -- UC03
+Petugas -- UC04
+Petugas -- UC05
+Petugas -- UC06
+Petugas -- UC07
+Petugas -- UC08
+Petugas -- UC09
+Petugas -- UC10
+
+UC01 -- Donor
+UC02 -- Donor
+UC09 -- Donor
+UC03 -- RS
+UC04 -- RS
+
+note bottom of UC05
+  F12: hanya permintaan MENUNGGU.
+  Status menjadi DIBATALKAN;
+  stok tidak dikeluarkan.
+end note
+
+legend bottom
+  UC01–UC04 mempertahankan nomor empat skenario wajib.
+  Pendonor dan rumah sakit terlibat dalam proses bisnis;
+  pencatatan pada GUI dilakukan oleh petugas.
+  Simpan/muat data mendukung transaksi dan bootstrap.
+endlegend
+@enduml

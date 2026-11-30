@@ -1,0 +1,8 @@
+build/
+out/
+*.class
+data/*.ser
+data/*.tmp
+~$*.docx
+.DS_Store
+Thumbs.db
