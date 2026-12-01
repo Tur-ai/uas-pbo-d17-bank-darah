@@ -1,0 +1,41 @@
+@startuml
+title Conceptual Class Diagram - Sistem Bank Darah D17
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam dpi 250
+hide members
+
+class Pendonor
+class JadwalDonor
+abstract class KomponenDarah
+class WholeBlood
+class Trombosit
+class PlasmaDarah
+class BankDarah
+class RumahSakit
+class PermintaanDarah
+class ItemPermintaan
+class DistribusiDarah
+
+KomponenDarah <|-- WholeBlood
+KomponenDarah <|-- Trombosit
+KomponenDarah <|-- PlasmaDarah
+
+Pendonor "1" -- "0..*" JadwalDonor : menjadwalkan
+Pendonor "1" -- "0..*" KomponenDarah : menyumbang
+BankDarah o-- "0..*" KomponenDarah : menyimpan stok
+BankDarah o-- "0..*" Pendonor
+BankDarah o-- "0..*" RumahSakit
+RumahSakit "1" -- "0..*" PermintaanDarah : mengajukan
+PermintaanDarah *-- "1..*" ItemPermintaan : terdiri dari
+PermintaanDarah "1" -- "0..1" DistribusiDarah : dipenuhi oleh
+DistribusiDarah "1" -- "1..*" KomponenDarah : mengeluarkan
+
+note bottom of DistribusiDarah
+  Kelas Anggota 2 (RumahSakit, PermintaanDarah, ItemPermintaan,
+  DistribusiDarah, BankDarah) disesuaikan setelah kode final.
+end note
+@enduml

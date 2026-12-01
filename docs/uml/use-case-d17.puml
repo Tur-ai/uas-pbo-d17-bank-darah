@@ -41,6 +41,7 @@ UC02 -- Donor
 UC09 -- Donor
 UC03 -- RS
 UC04 -- RS
+UC05 -- RS
 
 note bottom of UC05
   F12: hanya permintaan MENUNGGU.
