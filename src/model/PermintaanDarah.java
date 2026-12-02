@@ -64,7 +64,14 @@ public class PermintaanDarah implements Comparable<PermintaanDarah> {
         status = StatusPermintaan.TERPENUHI;
         catatanStatus = catatan == null ? "" : catatan;
     }
-
+    /**
+     * Dipakai PermintaanStorage saat memuat data dari file.
+     * Tidak memvalidasi transisi status karena data berasal dari file yang sudah valid.
+     */
+    public void pulihkanStatus(StatusPermintaan status, String catatan) {
+        this.status = status;
+        this.catatanStatus = catatan;
+    }
     @Override
     public int compareTo(PermintaanDarah o) { return URUTAN.compare(this, o); }
 }
