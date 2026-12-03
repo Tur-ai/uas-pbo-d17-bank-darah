@@ -272,6 +272,70 @@ public class BankDarah implements Serializable {
         return Collections.unmodifiableList(new ArrayList<>(nilai));
     }
 
+    // ---------------- Pemulihan keadaan tersimpan ----------------
+
+    /**
+     * Membangun kembali keadaan dari data yang sudah tersimpan (dipakai lapisan
+     * penyimpanan, misalnya MySqlStorage.muat). Berbeda dengan jalur perubahan biasa,
+     * pabrik ini TIDAK menjalankan ulang validasi bisnis (skrining donor, jeda donasi,
+     * dan sejenisnya) karena data berasal dari penyimpanan milik aplikasi sendiri dan
+     * harus kembali apa adanya, termasuk data historis.
+     *
+     * Antrean prioritas dibentuk ulang hanya dari permintaan berstatus MENUNGGU;
+     * permintaan TERPENUHI/DIBATALKAN tetap tersimpan sebagai catatan tanpa masuk antrean.
+     * Jangan memakai metode ini untuk masukan baru dari GUI; gunakan metode bisnis biasa.
+     *
+     * Ekstensi kontrak integrasi Anggota 3 (lihat docs/KONTRAK_INTEGRASI.md bagian
+     * "Ekstensi kontrak: penyimpanan MySQL (integrasi Anggota 3)").
+     */
+    public static BankDarah pulihkan(List<Pendonor> daftarPendonor, List<JadwalDonor> daftarJadwal,
+                                     List<KomponenDarah> daftarStok, List<RumahSakit> daftarRumahSakit,
+                                     List<PermintaanDarah> daftarPermintaan,
+                                     List<DistribusiDarah> daftarRiwayat, int counterDistribusi) {
+        BankDarah bank = new BankDarah();
+        for (Pendonor p : daftarPendonor) {
+            wajibBaru(bank.pendonor.put(p.getId(), p) == null, "ID pendonor ganda: " + p.getId());
+        }
+        for (JadwalDonor j : daftarJadwal) {
+            wajibBaru(bank.pendonor.containsKey(j.getIdDonor()),
+                    "Jadwal " + j.getId() + " menunjuk pendonor yang tidak ada: " + j.getIdDonor());
+            wajibBaru(bank.jadwal.put(j.getId(), j) == null, "ID jadwal ganda: " + j.getId());
+        }
+        for (KomponenDarah k : daftarStok) {
+            wajibBaru(bank.pendonor.containsKey(k.getIdDonor()),
+                    "Kantong " + k.getKode() + " menunjuk pendonor yang tidak ada: " + k.getIdDonor());
+            wajibBaru(bank.stok.put(k.getKode(), k) == null, "Kode kantong ganda: " + k.getKode());
+        }
+        for (RumahSakit rs : daftarRumahSakit) {
+            wajibBaru(bank.rumahSakit.put(rs.getId(), rs) == null, "ID rumah sakit ganda: " + rs.getId());
+        }
+        for (PermintaanDarah p : daftarPermintaan) {
+            wajibBaru(bank.rumahSakit.containsKey(p.getRumahSakit().getId()),
+                    "Permintaan " + p.getId() + " menunjuk rumah sakit yang tidak ada: "
+                            + p.getRumahSakit().getId());
+            wajibBaru(bank.permintaan.put(p.getId(), p) == null, "ID permintaan ganda: " + p.getId());
+            if (p.getStatus() == StatusPermintaan.MENUNGGU) {
+                bank.antrean.add(p);
+            }
+        }
+        for (DistribusiDarah d : daftarRiwayat) {
+            wajibBaru(bank.permintaan.containsKey(d.getPermintaan().getId()),
+                    "Distribusi " + d.getId() + " menunjuk permintaan yang tidak ada: "
+                            + d.getPermintaan().getId());
+            bank.riwayat.add(d);
+        }
+        wajibBaru(counterDistribusi >= daftarRiwayat.size(),
+                "Counter distribusi lebih kecil daripada jumlah riwayat.");
+        bank.counterDistribusi = counterDistribusi;
+        return bank;
+    }
+
+    private static void wajibBaru(boolean syarat, String pesan) {
+        if (!syarat) {
+            throw new IllegalArgumentException("Data tersimpan tidak konsisten: " + pesan);
+        }
+    }
+
     // ---------------- Salinan keadaan ----------------
 
     /**

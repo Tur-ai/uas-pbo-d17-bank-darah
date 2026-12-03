@@ -6,7 +6,7 @@ Template penugasan kelompok **3 orang** untuk membangun aplikasi pengelolaan don
 
 Program Studi Informatika, Fakultas Teknik, Universitas Siliwangi. Dosen pengampu: Rohmat Gunawan, M.T. Semester Ganjil 2026/2027.
 
-**Status repository: tahap implementasi.** Model donor/komponen (Anggota 1) serta model permintaan, service, penyimpanan, dan uji modul (Anggota 2) sudah ada di `src/`. GUI, skrip menjalankan, dan runner integrasi (Anggota 3) belum dibuat. Uji modul sudah dijalankan pada lingkungan uji sementara; hasil akhir wajib dijalankan ulang dengan JDK kelompok sebelum dicantumkan sebagai hasil pengujian. Aplikasi `Aplikasi_D17` dipakai sebagai acuan perilaku dan rancangan saat mengerjakan tugas.
+**Status repository: implementasi lengkap, menunggu verifikasi kelompok.** Model donor/komponen (Anggota 1), model permintaan/service/penyimpanan (Anggota 2), serta GUI lima tab, runner pengujian terpadu, skrip menjalankan, dan **integrasi penyimpanan langsung ke MySQL** (Anggota 3) sudah ada di `src/`. Runner terpadu sudah dijalankan pada lingkungan pengembangan: 120 PASS / 0 FAIL termasuk 5 skenario MySQL (lihat [Hasil pengujian aktual](docs/HASIL_PENGUJIAN.md)). Hasil akhir wajib dijalankan ulang dengan JDK dan MySQL kelompok (`test.bat --mysql` / `./test.sh --mysql`) sebelum dicantumkan pada laporan, dan checklist uji manual GUI wajib dijalankan di komputer ber-display. Aplikasi `Aplikasi_D17` dipakai sebagai acuan perilaku dan rancangan saat mengerjakan tugas.
 
 ## Mulai dari sini
 
@@ -36,8 +36,8 @@ Pembagian tersebut adalah **rencana tanggung jawab**, bukan catatan kontribusi y
 - Mengurutkan permintaan: `DARURAT_KRITIS`, `MENDESAK`, `REGULER`, lalu waktu dan ID.
 - Memilih stok layak kompatibel dengan FEFO: kedaluwarsa, tanggal ambil, kemudian kode.
 - Membatalkan permintaan yang masih menunggu dan mempertahankan catatan statusnya.
-- Menyimpan/memuat data lokal, membentuk seed awal, dan menampilkan riwayat distribusi.
-- Menyediakan lima tab Swing dan minimal 12 skenario otomatis yang benar-benar dijalankan.
+- Menyimpan/memuat data langsung ke MySQL (bawaan) atau berkas lokal (alternatif), membentuk seed awal sekali, dan menampilkan riwayat distribusi.
+- Menyediakan lima tab Swing dan minimal 12 skenario otomatis yang benar-benar dijalankan (runner terpadu: 120 PASS pada lingkungan pengembangan, termasuk 5 skenario MySQL).
 
 Aturan darah pada tugas merupakan simulasi akademik. Ikuti batasan dan asumsi pada acuan, termasuk pemakaian model kompatibilitas eritrosit pada class `WholeBlood`; jangan menuliskannya sebagai sistem keputusan transfusi klinis.
 
@@ -47,6 +47,13 @@ Aturan darah pada tugas merupakan simulasi akademik. Ikuti batasan dan asumsi pa
 .
 ├── README.md
 ├── .gitignore
+├── run.bat / test.bat / build.ps1   # Skrip Windows (Anggota 3)
+├── run.sh / test.sh                 # Skrip POSIX (Anggota 3)
+├── db.properties                    # Konfigurasi MySQL / mode penyimpanan
+├── lib/mysql-connector-j-8.0.33.jar # Driver JDBC MySQL
+├── sql/
+│   ├── setup.sql                    # Buat basis data + pengguna (sekali, sebagai root)
+│   └── schema.sql                   # Referensi skema (dibuat otomatis oleh aplikasi)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/        # Tiga paket tugas untuk tiga anggota
 │   └── pull_request_template.md
@@ -54,15 +61,16 @@ Aturan darah pada tugas merupakan simulasi akademik. Ikuti batasan dan asumsi pa
 │   ├── model/
 │   ├── exception/
 │   ├── service/
-│   ├── storage/
-│   ├── ui/
-│   └── test/
-├── data/                     # Petunjuk seed dan data runtime
+│   ├── storage/               # Penyimpanan, SerialisasiStorage, MySqlStorage, KoneksiDb, SeedData
+│   ├── ui/                    # Main, MainFrame, lima panel tab (Anggota 3)
+│   └── test/                  # ModelDonorTest, DistribusiStorageTest, SistemBankDarahTest
+├── data/                     # Data runtime mode berkas (--file)
 └── docs/
     ├── PEMBAGIAN_TUGAS.md
     ├── KONTRAK_INTEGRASI.md
     ├── ACUAN_DAN_REVISI.md
     ├── RENCANA_PENGUJIAN.md
+    ├── HASIL_PENGUJIAN.md     # Keluaran runner asli + lingkungan uji
     ├── BUKTI_KONTRIBUSI.md
     ├── PANDUAN_GITHUB.md
     ├── KRITERIA_SELESAI.md
@@ -70,7 +78,7 @@ Aturan darah pada tugas merupakan simulasi akademik. Ikuti batasan dan asumsi pa
     └── laporan/README.md
 ```
 
-Folder `src/` berisi kode per package; package yang belum dikerjakan masih berisi penanda `.gitkeep`. Anggota menambahkan kode dan skrip sesuai tugasnya. Jangan mencantumkan status "aplikasi sudah berjalan" pada README sebelum hasil kelompok benar-benar diuji.
+Seluruh package `src/` sudah terisi. Hasil pengujian aktual dicatat di `docs/HASIL_PENGUJIAN.md`; kelompok tetap wajib menjalankan ulang pada lingkungannya sendiri dan memperbarui catatan tersebut sebelum pengumpulan.
 
 ## Kekurangan acuan yang harus dibereskan
 
@@ -83,22 +91,54 @@ Folder `src/` berisi kode per package; package yang belum dikerjakan masih beris
 
 Lihat [hasil pemeriksaan kode dan redaksi pengganti](docs/ACUAN_DAN_REVISI.md). Sumber PlantUML sudah tersedia; render menjadi PNG lalu ganti gambar di laporan.
 
-## Penyimpanan dan pencadangan
+## Penyimpanan: MySQL (bawaan) dan berkas lokal (alternatif)
 
-Perubahan yang berhasil disimpan otomatis ke `data/bank-darah.ser`. Penulisan dilakukan lewat berkas sementara `bank-darah.tmp`, lalu berkas sementara itu menggantikan berkas utama. Data awal (seed) hanya dibentuk saat berkas utama belum ada; berkas yang rusak ditolak saat dimuat dan tidak ditimpa seed.
+Sejak integrasi Anggota 3, aplikasi menyimpan keadaan **langsung ke basis data MySQL** melalui JDBC (`storage.MySqlStorage`, driver `lib/mysql-connector-j-8.0.33.jar`):
 
-Pencadangan dilakukan secara manual dengan menyalin `data/bank-darah.ser` setelah aplikasi ditutup. Pemulihan dilakukan dengan mengembalikan salinan cadangan ketika aplikasi tidak berjalan. Aplikasi belum menyediakan pencadangan otomatis.
+- Skema relasional: `pendonor`, `jadwal_donor`, `kantong`, `rumah_sakit`, `permintaan`, `item_permintaan`, `distribusi`, `distribusi_kantong`, `meta_bank` (referensi: [sql/schema.sql](sql/schema.sql)). Tabel dibuat otomatis saat penyimpanan pertama; kunci asing menjaga integritas referensi.
+- Satu perubahan = satu transaksi: salin keadaan -> validasi -> ganti isi tabel secara atomik -> COMMIT. Gagal di tengah jalan -> ROLLBACK, data lama dan keadaan aktif tetap utuh (diuji skenario M04).
+- Seed awal hanya dibentuk bila basis data belum berisi data (penanda `meta_bank`); data tersimpan tidak pernah ditimpa seed.
+- Urutan item permintaan dan urutan pemilihan FEFO pada riwayat ikut disimpan (`urutan`), sehingga hasil muat kembali persis.
+- Konfigurasi: [db.properties](db.properties) atau variabel lingkungan `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`.
 
-## Menjalankan setelah implementasi selesai
+Mode alternatif tanpa MySQL: jalankan dengan `--file` (atau `storage=file` pada db.properties). Perilaku mode berkas tetap seperti semula: simpan otomatis ke `data/bank-darah.ser` lewat berkas sementara `bank-darah.tmp`, seed hanya saat berkas belum ada, berkas korup ditolak dan tidak ditimpa.
 
-Anggota 3 menyiapkan skrip sehingga perintah berikut dapat dipakai dari root repository:
+Pencadangan tetap manual: untuk MySQL gunakan `mysqldump bank_darah_d17 > cadangan.sql` setelah aplikasi ditutup; untuk mode berkas salin `data/bank-darah.ser`. Pemulihan dilakukan saat aplikasi tidak berjalan. Aplikasi belum menyediakan pencadangan otomatis.
 
-```powershell
-.\run.bat
-.\test.bat
-```
+## Menjalankan
 
-Target kompilasi: `javac --release 17 -encoding UTF-8`. Main class yang disepakati: `ui.Main`; runner: `test.SistemBankDarahTest`. Pada tahap template, skrip tersebut masih harus dibuat. Perilaku dan bentuk skrip dapat dipelajari dari aplikasi acuan.
+Syarat: JDK 17+ (`javac`/`java` di PATH). Untuk mode bawaan (MySQL): server MySQL/MariaDB berjalan, misalnya XAMPP.
+
+1. Siapkan basis data sekali (phpMyAdmin atau CLI sebagai root):
+
+   ```sql
+   -- tempel isi sql/setup.sql, atau:
+   mysql -u root -p < sql/setup.sql
+   ```
+
+   Skrip ini membuat `bank_darah_d17` (aplikasi), `bank_darah_d17_uji` (pengujian), dan pengguna `bankdarah`. Bila memakai root XAMPP tanpa sandi, ubah `db.user`/`db.password` pada `db.properties`.
+
+2. Jalankan dari root repository:
+
+   ```powershell
+   .\run.bat            # Windows: GUI, mode MySQL
+   .\test.bat           # Windows: uji inti (tanpa MySQL)
+   .\test.bat --mysql   # Windows: uji lengkap termasuk skenario MySQL
+   ```
+
+   ```sh
+   ./run.sh             # Linux/macOS: GUI, mode MySQL
+   ./test.sh            # Linux/macOS: uji inti
+   ./test.sh --mysql    # Linux/macOS: uji lengkap termasuk skenario MySQL
+   ```
+
+   ```powershell
+   .\build.ps1          # PowerShell: kompilasi saja; -Run untuk GUI, -Test untuk runner
+   ```
+
+3. Tanpa MySQL sama sekali: `run.bat --file` / `./run.sh --file` (data ke `data/bank-darah.ser`).
+
+Target kompilasi: `javac --release 17 -encoding UTF-8`. Main class: `ui.Main`; runner: `test.SistemBankDarahTest` (exit code 1 bila ada kegagalan). Hasil eksekusi nyata dan lingkungan uji dicatat pada [docs/HASIL_PENGUJIAN.md](docs/HASIL_PENGUJIAN.md).
 
 ## Hasil akhir kelompok
 
