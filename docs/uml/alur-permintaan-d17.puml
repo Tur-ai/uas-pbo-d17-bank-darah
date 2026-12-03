@@ -1,0 +1,52 @@
+@startuml
+title Alur Permintaan, Pembatalan, dan Distribusi Darah\nUC03, UC04, UC05; terkait UC08 dan UC10
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+
+partition "UC03 - Pengajuan Permintaan Darah" {
+  :Petugas rumah sakit mengisi permintaan\n(RS, komponen, golongan, jumlah, prioritas);
+  if (Rumah sakit terdaftar [UC08]\ndan data valid?) then (tidak)
+    :Tampilkan pesan kesalahan\n(DataTidakValidException);
+    stop
+  else (ya)
+  endif
+  :Buat PermintaanDarah dengan status MENUNGGU;
+  :Masukkan ke PriorityQueue;
+  :Simpan otomatis;
+}
+
+if (Permintaan dibatalkan?) then (ya)
+  partition "UC05 - Pembatalan Permintaan" {
+    if (Status masih MENUNGGU?) then (tidak)
+      :Tolak pembatalan\n(PermintaanTidakDapatDibatalkanException);
+      stop
+    else (ya)
+      :Ubah status menjadi DIBATALKAN\ndan simpan catatan alasan;
+      :Keluarkan dari PriorityQueue\n(data tetap tersimpan sebagai catatan);
+      :Simpan otomatis;
+      stop
+    endif
+  }
+else (tidak)
+endif
+
+partition "UC04 - Distribusi Prioritas dan FEFO" {
+  :Ambil permintaan teratas\n(prioritas, waktu masuk, ID);
+  :Saring stok:\nstatus tersedia, jenis sama,\nlayak, golongan kompatibel;
+  :Urutkan FEFO\n(kedaluwarsa, tanggal ambil, kode);
+  if (Stok cukup untuk jumlah diminta?) then (ya)
+    :Tandai kantong didistribusikan;
+    :Ubah status menjadi TERPENUHI;
+    :Keluarkan dari PriorityQueue;
+    :Catat riwayat distribusi, tampil di UC10;
+    :Simpan otomatis;
+  else (tidak)
+    :Tampilkan StokTidakMencukupiException;
+    :Permintaan tetap MENUNGGU di antrean;
+  endif
+}
+
+stop
+@enduml
