@@ -1,0 +1,148 @@
+@startuml
+title Design Class Diagram - Model Permintaan dan Aggregate (Anggota 2)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 250
+skinparam classAttributeIconSize 0
+
+enum Prioritas {
+  DARURAT_KRITIS
+  MENDESAK
+  REGULER
+}
+
+enum StatusPermintaan {
+  MENUNGGU
+  TERPENUHI
+  DIBATALKAN
+}
+
+class RumahSakit {
+  -id : String
+  -nama : String
+  -alamat : String
+  +RumahSakit(id : String, nama : String, alamat : String)
+  +getId() : String
+  +getNama() : String
+  +getAlamat() : String
+  +equals(o : Object) : boolean
+  +hashCode() : int
+}
+
+class ItemPermintaan {
+  -jenis : JenisKomponen
+  -golongan : GolonganDarah
+  -rhesus : Rhesus
+  -jumlah : int
+  +ItemPermintaan(jenis : JenisKomponen, golongan : GolonganDarah,\n  rhesus : Rhesus, jumlah : int)
+  +getJenis() : JenisKomponen
+  +getGolongan() : GolonganDarah
+  +getRhesus() : Rhesus
+  +getJumlah() : int
+}
+
+class PermintaanDarah {
+  -id : String
+  -rumahSakit : RumahSakit
+  -items : List<ItemPermintaan>
+  -prioritas : Prioritas
+  -waktuMasuk : LocalDateTime
+  -status : StatusPermintaan
+  -catatanStatus : String
+  +PermintaanDarah(id : String, rs : RumahSakit,\n  prioritas : Prioritas, waktuMasuk : LocalDateTime,\n  items : ItemPermintaan...)
+  +getId() : String
+  +getRumahSakit() : RumahSakit
+  +getItems() : List<ItemPermintaan>
+  +getJumlahTotal() : int
+  +getPrioritas() : Prioritas
+  +getWaktuMasuk() : LocalDateTime
+  +getStatus() : StatusPermintaan
+  +getCatatanStatus() : String
+  +batalkan(alasan : String) : void
+  +tandaiTerpenuhi(catatan : String) : void
+  +compareTo(lain : PermintaanDarah) : int
+}
+
+class DistribusiDarah {
+  -id : String
+  -permintaan : PermintaanDarah
+  -waktu : LocalDateTime
+  -kantong : List<KomponenDarah>
+  +DistribusiDarah(id : String, permintaan : PermintaanDarah,\n  waktu : LocalDateTime, kantong : List<KomponenDarah>)
+  +getId() : String
+  +getPermintaan() : PermintaanDarah
+  +getWaktu() : LocalDateTime
+  +getKantong() : List<KomponenDarah>
+  +getJumlahKantong() : int
+}
+
+class BankDarah {
+  -pendonor : Map<String, Pendonor>
+  -jadwal : Map<String, JadwalDonor>
+  -stok : Map<String, KomponenDarah>
+  -rumahSakit : Map<String, RumahSakit>
+  -permintaan : Map<String, PermintaanDarah>
+  -antrean : PriorityQueue<PermintaanDarah>
+  -riwayat : List<DistribusiDarah>
+  -counterDistribusi : int
+  +tambahPendonor(p : Pendonor) : void
+  +ubahPendonor(id : String, nama : String, berat : double) : void
+  +buatJadwal(j : JadwalDonor) : void
+  +terimaDonasi(idJadwal : String, kantong : KomponenDarah) : void
+  +ubahKondisi(kode : String, suhu : double,\n  agitasi : boolean, karantina : boolean) : void
+  +daftarRumahSakit(rs : RumahSakit) : void
+  +ajukanPermintaan(p : PermintaanDarah) : void
+  +batalkan(id : String, alasan : String) : void
+  +penuhi(p : PermintaanDarah, kantong : List<KomponenDarah>,\n  waktu : LocalDateTime) : DistribusiDarah
+  +lihatBerikutnya() : Optional<PermintaanDarah>
+  +daftarAntreanTerurut() : List<PermintaanDarah>
+  +cariPendonor(id : String) : Optional<Pendonor>
+  +cariJadwal(id : String) : Optional<JadwalDonor>
+  +cariKantong(kode : String) : Optional<KomponenDarah>
+  +cariRumahSakit(id : String) : Optional<RumahSakit>
+  +cariPermintaan(id : String) : Optional<PermintaanDarah>
+  +getSemuaPendonor() : List<Pendonor>
+  +getSemuaJadwal() : List<JadwalDonor>
+  +getSemuaStok() : List<KomponenDarah>
+  +getSemuaRumahSakit() : List<RumahSakit>
+  +getSemuaPermintaan() : List<PermintaanDarah>
+  +getRiwayatDistribusi() : List<DistribusiDarah>
+  +getStokKedaluwarsa(hari : LocalDate) : List<KomponenDarah>
+  +getStokSegeraKedaluwarsa(hari : LocalDate,\n  batasHari : int) : List<KomponenDarah>
+  +salin() : BankDarah
+}
+
+' Kelas milik Anggota 1 (rujukan; lihat class-design-model-a1.puml)
+class Pendonor <<anggota 1>>
+class JadwalDonor <<anggota 1>>
+abstract class KomponenDarah <<anggota 1>>
+enum GolonganDarah <<anggota 1>>
+enum Rhesus <<anggota 1>>
+enum JenisKomponen <<anggota 1>>
+
+PermintaanDarah *-- "1..*" ItemPermintaan : terdiri dari
+RumahSakit "1" -- "0..*" PermintaanDarah : mengajukan
+PermintaanDarah "1" -- "0..1" DistribusiDarah : dipenuhi oleh
+DistribusiDarah "1" -- "1..*" KomponenDarah : mengeluarkan
+BankDarah o-- "0..*" Pendonor
+BankDarah o-- "0..*" JadwalDonor
+BankDarah o-- "0..*" KomponenDarah : menyimpan stok
+BankDarah o-- "0..*" RumahSakit
+BankDarah o-- "0..*" PermintaanDarah
+BankDarah o-- "0..*" DistribusiDarah : riwayat
+
+PermintaanDarah --> Prioritas
+PermintaanDarah --> StatusPermintaan
+ItemPermintaan --> JenisKomponen
+ItemPermintaan --> GolonganDarah
+ItemPermintaan --> Rhesus
+
+note right of BankDarah
+  Antrean hanya berisi permintaan MENUNGGU.
+  Urutan: urgensi, waktu masuk, lalu ID.
+  salin() membuat salinan dalam untuk
+  snapshot GUI dan transaksi service.
+end note
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+title Sequence Diagram - Pengajuan Permintaan Darah (UC03, F10)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Petugas UDD" as Petugas
+participant "ui.MainFrame\n(GUI)" as GUI
+participant "BankDarahService" as Service
+participant "BankDarah\n(salinan keadaan)" as Bank
+participant "PriorityQueue\nPermintaanDarah" as Antrean
+participant "SerialisasiStorage" as Storage
+
+note over GUI,Service
+  Panggilan GUI mengikuti KONTRAK_INTEGRASI.
+  Kelas ui.MainFrame dikerjakan Anggota 3.
+end note
+
+Petugas -> GUI : isi RS, prioritas, jenis,\ngolongan, rhesus, jumlah
+GUI -> Service : ajukanPermintaan(id, idRs, prioritas,\njenis, gol, rh, jumlah)
+activate Service
+
+Service -> Bank : salin()
+activate Bank
+Bank --> Service : salinan keadaan aktif
+deactivate Bank
+
+Service -> Bank : cariRumahSakit(idRs)
+Bank --> Service : Optional RumahSakit
+
+alt Rumah sakit belum terdaftar
+  Service --> GUI : DataTidakValidException
+  GUI --> Petugas : tampilkan pesan penolakan
+else Rumah sakit terdaftar
+  Service -> Service : new ItemPermintaan(jenis, gol, rh, jumlah)
+  Service -> Service : new PermintaanDarah(id, rs, prioritas,\nwaktuMasuk, item) dengan status MENUNGGU
+
+  alt Data tidak valid atau ID permintaan sudah dipakai
+    Service --> GUI : DataTidakValidException
+    GUI --> Petugas : tampilkan pesan penolakan
+  else Permintaan valid
+    Service -> Bank : ajukanPermintaan(permintaan)
+    activate Bank
+    Bank -> Bank : permintaan.put(id, permintaan)
+    Bank -> Antrean : add(permintaan)
+    Antrean --> Bank : masuk antrean
+    Bank --> Service : void
+    deactivate Bank
+
+    Service -> Storage : simpan(calon)
+    activate Storage
+    Storage -> Storage : tulis bank-darah.tmp
+    Storage -> Storage : pindahkan tmp ke bank-darah.ser
+    alt Penulisan berkas gagal
+      Storage --> Service : PenyimpananException
+      Service --> GUI : PenyimpananException
+      GUI --> Petugas : tampilkan pesan;\nkeadaan aktif tetap
+    else Penulisan berkas berhasil
+      Storage --> Service : void
+      Service -> Service : aktif = calon\n(publikasikan keadaan baru)
+      Service --> GUI : void
+      GUI -> Service : getSnapshot()
+      Service --> GUI : salinan BankDarah\nuntuk tabel antrean
+      GUI --> Petugas : permintaan tampil pada antrean\nsesuai urutan prioritas
+    end
+    deactivate Storage
+  end
+end
+deactivate Service
+@enduml

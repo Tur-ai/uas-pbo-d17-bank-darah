@@ -1,15 +1,22 @@
 package model;
 
-public class RumahSakit {
+import java.io.Serializable;
+import java.util.Objects;
+
+/**
+ * Rumah sakit yang dapat mengajukan permintaan darah.
+ * Identitas rumah sakit tidak dapat diubah setelah dibuat.
+ */
+public class RumahSakit implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private final String id;
     private final String nama;
     private final String alamat;
 
     public RumahSakit(String id, String nama, String alamat) {
-        if (id == null || id.isBlank()) throw new IllegalArgumentException("ID rumah sakit wajib diisi");
-        if (nama == null || nama.isBlank()) throw new IllegalArgumentException("Nama rumah sakit wajib diisi");
-        this.id = id.trim();
-        this.nama = nama.trim();
+        this.id = Validasi.wajibIsi(id, "ID rumah sakit");
+        this.nama = Validasi.wajibIsi(nama, "Nama rumah sakit");
         this.alamat = alamat == null ? "" : alamat.trim();
     }
 
@@ -18,5 +25,23 @@ public class RumahSakit {
     public String getAlamat() { return alamat; }
 
     @Override
-    public String toString() { return nama + " (" + id + ")"; }
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof RumahSakit lain)) {
+            return false;
+        }
+        return id.equals(lain.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return nama + " (" + id + ")";
+    }
 }
