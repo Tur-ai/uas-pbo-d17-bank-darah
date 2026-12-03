@@ -1,0 +1,125 @@
+@startuml
+title Design Class Diagram - Modul Model Donor dan Komponen (Anggota 1)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam dpi 250
+skinparam classAttributeIconSize 0
+
+enum GolonganDarah {
+  O
+  A
+  B
+  AB
+}
+enum Rhesus {
+  POSITIF
+  NEGATIF
+}
+enum JenisKomponen {
+  WHOLE_BLOOD
+  TROMBOSIT
+  PLASMA
+}
+enum StatusKantong {
+  TERSEDIA
+  KARANTINA
+  TERDISTRIBUSI
+}
+
+class Pendonor {
+  -id : String
+  -nama : String
+  -tanggalLahir : LocalDate
+  -berat : double
+  -golongan : GolonganDarah
+  -rhesus : Rhesus
+  -donasiTerakhir : LocalDate
+  +hitungUsia(pada : LocalDate) : int
+  +ubahData(nama : String, berat : double) : void
+  +catatDonasi(tanggal : LocalDate) : void
+}
+
+class JadwalDonor {
+  -id : String
+  -idDonor : String
+  -waktu : LocalDateTime
+  -lokasi : String
+  -selesai : boolean
+  +tandaiSelesai() : void
+  +isSelesai() : boolean
+}
+
+abstract class KomponenDarah {
+  -kode : String
+  -idDonor : String
+  -golongan : GolonganDarah
+  -rhesus : Rhesus
+  -tanggalAmbil : LocalDate
+  -suhu : double
+  -status : StatusKantong
+  +{abstract} hitungMasaKedaluwarsa() : LocalDate
+  +{abstract} cekKelayakanDistribusi(tanggalCek : LocalDate) : boolean
+  +{abstract} getRingkasanAturanSimpan() : String
+  +{abstract} getJenis() : JenisKomponen
+  #terapkanAgitasi(agitasi : boolean) : void
+  +isKedaluwarsa(tanggalCek : LocalDate) : boolean
+  #layakDasar(tanggalCek : LocalDate, suhuMin : double, suhuMax : double) : boolean
+  +ubahKondisi(suhu : double, agitasi : boolean, karantina : boolean) : void
+  +tandaiTerdistribusi() : void
+}
+
+class WholeBlood {
+  +MASA_SIMPAN_HARI : int = 35
+  +SUHU_MIN : double = 2.0
+  +SUHU_MAX : double = 6.0
+}
+class Trombosit {
+  +MASA_SIMPAN_HARI : int = 5
+  +SUHU_MIN : double = 20.0
+  +SUHU_MAX : double = 24.0
+  -agitasiAktif : boolean
+  +isAgitasiAktif() : boolean
+}
+class PlasmaDarah {
+  +MASA_SIMPAN_HARI : int = 365
+  +SUHU_MIN : double = -30.0
+  +SUHU_MAX : double = -18.0
+}
+
+class Validasi <<utility>> {
+  +USIA_MIN : int = 17
+  +USIA_MAX : int = 60
+  +BERAT_MIN : double = 45.0
+  +JEDA_MIN_HARI : int = 60
+  +{static} wajibIsi(nilai : String, field : String) : String
+  +{static} wajibAda(nilai : T, field : String) : T
+  +{static} beratValid(berat : double) : double
+  +{static} suhuValid(suhu : double) : double
+  +{static} pastikanLayakDonor(p : Pendonor, tanggal : LocalDate) : void
+}
+
+class PendonorTidakLayakException <<checked>> {
+  +PendonorTidakLayakException(pesan : String)
+}
+class Exception
+
+KomponenDarah <|-- WholeBlood
+KomponenDarah <|-- Trombosit
+KomponenDarah <|-- PlasmaDarah
+Exception <|-- PendonorTidakLayakException
+
+Pendonor "1" -- "0..*" JadwalDonor : menjadwalkan
+Pendonor "1" -- "0..*" KomponenDarah : menyumbang
+
+Pendonor --> GolonganDarah
+Pendonor --> Rhesus
+KomponenDarah --> GolonganDarah
+KomponenDarah --> Rhesus
+KomponenDarah --> StatusKantong
+KomponenDarah ..> JenisKomponen : <<use>>
+
+Validasi ..> Pendonor : <<use>>
+Validasi ..> PendonorTidakLayakException : <<throws>>
+@enduml
