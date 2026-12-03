@@ -1,0 +1,71 @@
+@startuml
+title Sequence Diagram - Pembatalan Permintaan (UC05, F12)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Petugas UDD" as Petugas
+participant "ui.MainFrame\n(GUI)" as GUI
+participant "BankDarahService" as Service
+participant "BankDarah\n(salinan keadaan)" as Bank
+participant "PermintaanDarah" as Perm
+participant "SerialisasiStorage" as Storage
+
+note over GUI,Service
+  Panggilan GUI mengikuti KONTRAK_INTEGRASI.
+  Kelas ui.MainFrame dikerjakan Anggota 3.
+end note
+
+Petugas -> GUI : pilih permintaan, tekan Batal
+GUI -> Service : batalkanPermintaan(id, alasan)
+activate Service
+
+Service -> Bank : salin()
+activate Bank
+Bank --> Service : salinan keadaan aktif
+deactivate Bank
+
+Service -> Bank : batalkan(id, alasan)
+activate Bank
+Bank -> Bank : permintaan.get(id)
+
+alt ID permintaan tidak ditemukan
+  Bank --> Service : DataTidakValidException
+  Service --> GUI : DataTidakValidException
+  GUI --> Petugas : tampilkan pesan penolakan
+else ID permintaan ditemukan
+  Bank -> Perm : batalkan(alasan)
+  activate Perm
+  alt Status bukan MENUNGGU
+    Perm --> Bank : PermintaanTidakDapatDibatalkanException
+    Bank --> Service : PermintaanTidakDapatDibatalkanException
+    Service --> GUI : PermintaanTidakDapatDibatalkanException
+    GUI --> Petugas : tampilkan pesan;\npermintaan yang sudah terpenuhi atau\ndibatalkan tetap tersimpan
+  else Status MENUNGGU
+    Perm -> Perm : status = DIBATALKAN\ncatatanStatus = alasan
+    Perm --> Bank : void
+    Bank -> Bank : antrean.remove(permintaan)
+    Bank --> Service : void
+
+    Service -> Storage : simpan(calon)
+    activate Storage
+    Storage -> Storage : tulis bank-darah.tmp lalu\npindahkan ke bank-darah.ser
+    alt Penulisan berkas gagal
+      Storage --> Service : PenyimpananException
+      Service --> GUI : PenyimpananException
+      GUI --> Petugas : tampilkan pesan;\nkeadaan aktif tetap
+    else Penulisan berkas berhasil
+      Storage --> Service : void
+      Service -> Service : aktif = calon\n(publikasikan keadaan baru)
+      Service --> GUI : void
+      GUI -> Service : getSnapshot()
+      Service --> GUI : salinan BankDarah\nuntuk tabel antrean
+      GUI --> Petugas : permintaan keluar dari antrean;\ntidak ada kantong yang dikeluarkan
+    end
+    deactivate Storage
+  end
+  deactivate Perm
+end
+deactivate Bank
+deactivate Service
+@enduml

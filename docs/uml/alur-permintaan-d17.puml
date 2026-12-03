@@ -6,45 +6,85 @@ skinparam defaultFontName Arial
 start
 
 partition "UC03 - Pengajuan Permintaan Darah" {
-  :Petugas rumah sakit mengisi permintaan\n(RS, komponen, golongan, jumlah, prioritas);
+  :Petugas mengisi permintaan\n(RS, komponen, golongan, rhesus, jumlah, prioritas);
+  :BankDarahService menyalin keadaan aktif\n(BankDarah.salin());
   if (Rumah sakit terdaftar [UC08]\ndan data valid?) then (tidak)
     :Tampilkan pesan kesalahan\n(DataTidakValidException);
     stop
   else (ya)
   endif
   :Buat PermintaanDarah dengan status MENUNGGU;
-  :Masukkan ke PriorityQueue;
-  :Simpan otomatis;
+  :Masukkan ke PriorityQueue\n(urgensi, waktu masuk, ID);
+  if (Simpan ke berkas berhasil?) then (tidak)
+    :Tampilkan PenyimpananException;\nkeadaan aktif tetap;
+    stop
+  else (ya)
+    :Publikasikan keadaan baru;
+  endif
 }
 
 if (Permintaan dibatalkan?) then (ya)
   partition "UC05 - Pembatalan Permintaan" {
+    :BankDarahService menyalin keadaan aktif;
+    if (ID permintaan ditemukan?) then (tidak)
+      :Tolak pembatalan\n(DataTidakValidException);
+      stop
+    else (ya)
+    endif
     if (Status masih MENUNGGU?) then (tidak)
       :Tolak pembatalan\n(PermintaanTidakDapatDibatalkanException);
       stop
     else (ya)
       :Ubah status menjadi DIBATALKAN\ndan simpan catatan alasan;
       :Keluarkan dari PriorityQueue\n(data tetap tersimpan sebagai catatan);
-      :Simpan otomatis;
-      stop
+      if (Simpan ke berkas berhasil?) then (tidak)
+        :Tampilkan PenyimpananException;\nkeadaan aktif tetap;
+        stop
+      else (ya)
+        :Publikasikan keadaan baru;\ntidak ada kantong yang dikeluarkan;
+        stop
+      endif
     endif
   }
 else (tidak)
 endif
 
 partition "UC04 - Distribusi Prioritas dan FEFO" {
-  :Ambil permintaan teratas\n(prioritas, waktu masuk, ID);
-  :Saring stok:\nstatus tersedia, jenis sama,\nlayak, golongan kompatibel;
+  :BankDarahService menyalin keadaan aktif;
+  if (Antrean tidak kosong?) then (tidak)
+    :Tampilkan DataTidakValidException;
+    stop
+  else (ya)
+  endif
+  :Ambil kepala antrean\n(prioritas, waktu masuk, ID);
+  :Saring stok per item:\nstatus TERSEDIA, jenis sama,\ngolongan kompatibel, layak simpan;
   :Urutkan FEFO\n(kedaluwarsa, tanggal ambil, kode);
-  if (Stok cukup untuk jumlah diminta?) then (ya)
-    :Tandai kantong didistribusikan;
+  if (Seluruh item tercukupi?) then (ya)
+    :Tandai kantong TERDISTRIBUSI;
     :Ubah status menjadi TERPENUHI;
     :Keluarkan dari PriorityQueue;
     :Catat riwayat distribusi, tampil di UC10;
-    :Simpan otomatis;
+    if (Simpan ke berkas berhasil?) then (tidak)
+      :Tampilkan PenyimpananException;\nkeadaan aktif tetap;
+      stop
+    else (ya)
+      :Publikasikan keadaan baru;
+    endif
   else (tidak)
-    :Tampilkan StokTidakMencukupiException;
-    :Permintaan tetap MENUNGGU di antrean;
+    if (Ada stok dengan\njenis yang sama?) then (tidak)
+      :Tampilkan StokDarahTidakCukupException;
+    else (ya)
+      if (Ada stok yang\nkompatibel?) then (tidak)
+        :Tampilkan GolonganDarahTidakCocokException;
+      else (ya)
+        if (Semua stok kompatibel\nyang tersedia kedaluwarsa?) then (ya)
+          :Tampilkan DarahKedaluwarsaException;
+        else (tidak)
+          :Tampilkan StokDarahTidakCukupException;
+        endif
+      endif
+    endif
+    :Permintaan tetap MENUNGGU di kepala antrean;\nstok dan riwayat tidak berubah;
   endif
 }
 

@@ -1,0 +1,54 @@
+@startuml
+title Alur Bootstrap, Penyimpanan, dan Pencadangan\nF14; mendukung UC01-UC10
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+
+partition "Bootstrap saat aplikasi dibuka" {
+  :Panggil BankDarahService.buka(penyimpanan, clock);
+  if (Berkas bank-darah.ser ada?) then (ya)
+    :Muat berkas dengan ObjectInputStream;
+    if (Berkas dapat dibaca dan isinya BankDarah?) then (ya)
+      :Keadaan aktif = hasil muat;
+    else (tidak)
+      :Lempar PenyimpananException\n(berkas korup tidak ditimpa seed);
+      stop
+    endif
+  else (tidak)
+    :SeedData.buatSeed(tanggal hari ini);
+    :Simpan seed ke berkas utama;
+    :Keadaan aktif = seed;
+  endif
+}
+
+partition "Setiap perubahan keadaan (salin - validasi - ubah - simpan - publikasikan)" {
+  :Salin keadaan aktif\n(BankDarah.salin());
+  :Validasi dan ubah salinan\n(pendonor, jadwal, stok, RS, permintaan,\npembatalan, atau distribusi);
+  if (Validasi berhasil?) then (tidak)
+    :Lempar exception bisnis\n(DataTidakValidException, PendonorTidakLayakException,\nPermintaanTidakDapatDibatalkanException, StokDarahTidakCukupException,\nGolonganDarahTidakCocokException, atau DarahKedaluwarsaException);
+    :Keadaan aktif tetap;\nberkas utama tidak berubah;
+    stop
+  else (ya)
+    :Tulis salinan ke bank-darah.tmp;
+    if (Penulisan dan penggantian berkas berhasil?) then (ya)
+      :Pindahkan bank-darah.tmp ke bank-darah.ser;
+      :Publikasikan: keadaan aktif = salinan;
+      :GUI menampilkan keadaan baru\n(getSnapshot);
+    else (tidak)
+      :Hapus berkas sementara (finally);
+      :Lempar PenyimpananException;
+      :Keadaan aktif tetap;\nberkas utama tidak berubah;
+      stop
+    endif
+  endif
+}
+
+partition "Pencadangan manual" {
+  :Tutup aplikasi;
+  :Salin data/bank-darah.ser ke lokasi cadangan;
+  :Pemulihan: kembalikan salinan\nsaat aplikasi tidak berjalan;
+  stop
+}
+
+@enduml

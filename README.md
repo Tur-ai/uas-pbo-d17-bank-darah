@@ -6,7 +6,7 @@ Template penugasan kelompok **3 orang** untuk membangun aplikasi pengelolaan don
 
 Program Studi Informatika, Fakultas Teknik, Universitas Siliwangi. Dosen pengampu: Rohmat Gunawan, M.T. Semester Ganjil 2026/2027.
 
-**Status awal repository: rencana kerja.** Folder package disediakan sebagai tempat implementasi; belum ada source Java atau hasil pengujian yang dijalankan untuk template ini. Aplikasi `Aplikasi_D17` yang sudah tersedia dipakai sebagai acuan perilaku dan rancangan saat mengerjakan tugas.
+**Status repository: tahap implementasi.** Model donor/komponen (Anggota 1) serta model permintaan, service, penyimpanan, dan uji modul (Anggota 2) sudah ada di `src/`. GUI, skrip menjalankan, dan runner integrasi (Anggota 3) belum dibuat. Uji modul sudah dijalankan pada lingkungan uji sementara; hasil akhir wajib dijalankan ulang dengan JDK kelompok sebelum dicantumkan sebagai hasil pengujian. Aplikasi `Aplikasi_D17` dipakai sebagai acuan perilaku dan rancangan saat mengerjakan tugas.
 
 ## Mulai dari sini
 
@@ -70,7 +70,7 @@ Aturan darah pada tugas merupakan simulasi akademik. Ikuti batasan dan asumsi pa
     └── laporan/README.md
 ```
 
-Folder `src/` pada template ini berisi penanda `.gitkeep`. Anggota menambahkan kode dan skrip sesuai tugasnya. Jangan mencantumkan status "aplikasi sudah berjalan" pada README sebelum hasil kelompok benar-benar diuji.
+Folder `src/` berisi kode per package; package yang belum dikerjakan masih berisi penanda `.gitkeep`. Anggota menambahkan kode dan skrip sesuai tugasnya. Jangan mencantumkan status "aplikasi sudah berjalan" pada README sebelum hasil kelompok benar-benar diuji.
 
 ## Kekurangan acuan yang harus dibereskan
 
@@ -82,6 +82,12 @@ Folder `src/` pada template ini berisi penanda `.gitkeep`. Anggota menambahkan k
 | Kalimat backup bertentangan | Anggota 2; diselaraskan Anggota 3 | Tegaskan simpan otomatis setelah perubahan berhasil dan backup manual setelah aplikasi ditutup |
 
 Lihat [hasil pemeriksaan kode dan redaksi pengganti](docs/ACUAN_DAN_REVISI.md). Sumber PlantUML sudah tersedia; render menjadi PNG lalu ganti gambar di laporan.
+
+## Penyimpanan dan pencadangan
+
+Perubahan yang berhasil disimpan otomatis ke `data/bank-darah.ser`. Penulisan dilakukan lewat berkas sementara `bank-darah.tmp`, lalu berkas sementara itu menggantikan berkas utama. Data awal (seed) hanya dibentuk saat berkas utama belum ada; berkas yang rusak ditolak saat dimuat dan tidak ditimpa seed.
+
+Pencadangan dilakukan secara manual dengan menyalin `data/bank-darah.ser` setelah aplikasi ditutup. Pemulihan dilakukan dengan mengembalikan salinan cadangan ketika aplikasi tidak berjalan. Aplikasi belum menyediakan pencadangan otomatis.
 
 ## Menjalankan setelah implementasi selesai
 

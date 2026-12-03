@@ -1,0 +1,84 @@
+@startuml
+title Sequence Diagram - Distribusi Prioritas dan FEFO (UC04, F11)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Petugas UDD" as Petugas
+participant "ui.MainFrame\n(GUI)" as GUI
+participant "BankDarahService" as Service
+participant "BankDarah\n(salinan keadaan)" as Bank
+participant "KompatibilitasDarah" as Kompat
+participant "SerialisasiStorage" as Storage
+
+note over GUI,Service
+  Panggilan GUI mengikuti KONTRAK_INTEGRASI.
+  Kelas ui.MainFrame dikerjakan Anggota 3.
+end note
+
+Petugas -> GUI : tekan tombol Distribusi
+GUI -> Service : prosesDistribusi()
+activate Service
+
+Service -> Bank : salin()
+activate Bank
+Bank --> Service : salinan keadaan aktif
+deactivate Bank
+
+Service -> Bank : lihatBerikutnya()
+Bank --> Service : kepala antrean (peek)
+
+alt Antrean kosong
+  Service --> GUI : DataTidakValidException
+  GUI --> Petugas : tampilkan pesan
+else Ada kepala antrean
+  loop untuk setiap ItemPermintaan
+    Service -> Service : pilihKantongFefo(stok, item, hari)
+    Service -> Service : saring kantong dengan jenis sama
+    Service -> Kompat : cocok(kantong, jenis, gol, rh)
+    Kompat --> Service : boolean
+    Service -> Service : saring status TERSEDIA dan\ncekKelayakanDistribusi(hari)
+    Service -> Service : urutkan URUTAN_FEFO\n(kedaluwarsa, tanggal ambil, kode)
+    Service -> Service : ambil sebanyak item.getJumlah()
+  end
+
+  alt Stok layak tidak mencukupi
+    Service --> GUI : StokDarahTidakCukupException
+    GUI --> Petugas : tampilkan pesan;\nstok, antrean, dan riwayat tetap
+  else Tidak ada darah yang cocok
+    Service --> GUI : GolonganDarahTidakCocokException
+    GUI --> Petugas : tampilkan pesan;\nstok, antrean, dan riwayat tetap
+  else Semua stok kompatibel kedaluwarsa
+    Service --> GUI : DarahKedaluwarsaException
+    GUI --> Petugas : tampilkan pesan;\nstok, antrean, dan riwayat tetap
+  else Semua item tercukupi
+    Service -> Bank : penuhi(kepala, kantongTerpilih, waktu)
+    activate Bank
+    Bank -> Bank : tandaiTerdistribusi() pada tiap kantong
+    Bank -> Bank : permintaan.tandaiTerpenuhi(catatan)
+    Bank -> Bank : antrean.remove(permintaan)
+    Bank -> Bank : new DistribusiDarah(DIST-xxxx, permintaan,\nwaktu, kantong)
+    Bank -> Bank : riwayat.add(distribusi)
+    Bank --> Service : DistribusiDarah
+    deactivate Bank
+
+    Service -> Storage : simpan(calon)
+    activate Storage
+    Storage -> Storage : tulis bank-darah.tmp lalu\npindahkan ke bank-darah.ser
+    alt Penulisan berkas gagal
+      Storage --> Service : PenyimpananException
+      Service --> GUI : PenyimpananException
+      GUI --> Petugas : tampilkan pesan;\nstok, antrean, dan riwayat tetap
+    else Penulisan berkas berhasil
+      Storage --> Service : void
+      Service -> Service : aktif = calon\n(publikasikan keadaan baru)
+      Service --> GUI : DistribusiDarah
+      GUI -> Service : getSnapshot()
+      Service --> GUI : salinan BankDarah\nuntuk tabel dan riwayat (UC10)
+      GUI --> Petugas : tampilkan hasil distribusi
+    end
+    deactivate Storage
+  end
+end
+deactivate Service
+@enduml

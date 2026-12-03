@@ -1,0 +1,123 @@
+@startuml
+title Design Class Diagram - Service, Penyimpanan, dan Exception (Anggota 2)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 250
+skinparam classAttributeIconSize 0
+left to right direction
+
+class BankDarahService {
+  +{static} URUTAN_FEFO : Comparator<KomponenDarah>
+  -penyimpanan : Penyimpanan
+  -clock : Clock
+  -aktif : BankDarah
+  +BankDarahService(penyimpanan : Penyimpanan,\n  clock : Clock, keadaanAwal : BankDarah)
+  +{static} buka(penyimpanan : Penyimpanan) : BankDarahService
+  +{static} buka(penyimpanan : Penyimpanan,\n  clock : Clock) : BankDarahService
+  +getSnapshot() : BankDarah
+  +cariStok(kataKunci : String) : List<KomponenDarah>
+  +cariStok(jenis : JenisKomponen, golongan : GolonganDarah,\n  rhesus : Rhesus) : List<KomponenDarah>
+  +cariStok(jenis : JenisKomponen, golongan : GolonganDarah,\n  rhesus : Rhesus, hanyaLayak : boolean) : List<KomponenDarah>
+  +daftarPendonor(p : Pendonor) : void
+  +ubahPendonor(id : String, nama : String, berat : double) : void
+  +buatJadwal(id : String, idDonor : String,\n  waktu : LocalDateTime, lokasi : String) : void
+  +terimaDonasi(idJadwal : String, kantong : KomponenDarah) : void
+  +ubahKondisi(kode : String, suhu : double,\n  agitasi : boolean, karantina : boolean) : void
+  +daftarRumahSakit(id : String, nama : String, alamat : String) : void
+  +ajukanPermintaan(id : String, idRs : String, prioritas : Prioritas,\n  jenis : JenisKomponen, gol : GolonganDarah,\n  rh : Rhesus, jumlah : int) : void
+  +batalkanPermintaan(id : String) : void
+  +batalkanPermintaan(id : String, alasan : String) : void
+  +prosesDistribusi() : DistribusiDarah
+  -simpanDanPublikasikan(calon : BankDarah) : void
+  -pilihKantongFefo(stok : List<KomponenDarah>,\n  item : ItemPermintaan, hari : LocalDate) : List<KomponenDarah>
+}
+
+class KompatibilitasDarah <<utility>> {
+  +{static} cocok(kantong : KomponenDarah, jenis : JenisKomponen,\n  golongan : GolonganDarah, rhesus : Rhesus) : boolean
+  +{static} cocokABO(jenis : JenisKomponen, donor : GolonganDarah,\n  resipien : GolonganDarah) : boolean
+  +{static} cocokRhesus(jenis : JenisKomponen, donor : Rhesus,\n  resipien : Rhesus) : boolean
+  -modelEritrosit(donor : GolonganDarah,\n  resipien : GolonganDarah) : boolean
+}
+
+interface Penyimpanan {
+  +adaData() : boolean
+  +simpan(bank : BankDarah) : void
+  +muat() : BankDarah
+}
+
+class SerialisasiStorage {
+  -folder : Path
+  -berkas : Path
+  +SerialisasiStorage(folder : Path)
+  +SerialisasiStorage(folder : String)
+  +getBerkas() : Path
+  +adaData() : boolean
+  +simpan(bank : BankDarah) : void
+  +muat() : BankDarah
+}
+
+class SeedData <<utility>> {
+  +{static} buatSeed() : BankDarah
+  +{static} buatSeed(acuan : LocalDate) : BankDarah
+}
+
+class Exception
+
+class DataTidakValidException <<checked>> {
+  +DataTidakValidException(pesan : String)
+}
+
+class PenyimpananException <<checked>> {
+  +PenyimpananException(pesan : String)
+  +PenyimpananException(pesan : String, penyebab : Throwable)
+}
+
+class PermintaanTidakDapatDibatalkanException <<checked>> {
+  +PermintaanTidakDapatDibatalkanException(id : String,\n  status : StatusPermintaan)
+}
+
+class StokDarahTidakCukupException <<checked>> {
+  +StokDarahTidakCukupException(pesan : String)
+}
+
+class GolonganDarahTidakCocokException <<checked>> {
+  +GolonganDarahTidakCocokException(pesan : String)
+}
+
+class DarahKedaluwarsaException <<checked>> {
+  +DarahKedaluwarsaException(pesan : String)
+}
+
+' Kelas milik modul lain (rujukan)
+class BankDarah <<anggota 2; model>>
+class KomponenDarah <<anggota 1>>
+enum JenisKomponen <<anggota 1>>
+
+BankDarahService --> "1" BankDarah : keadaan aktif
+BankDarahService --> "1" Penyimpanan : simpan / muat
+BankDarahService ..> KompatibilitasDarah : <<use>>
+BankDarahService ..> SeedData : <<use>>
+SerialisasiStorage ..|> Penyimpanan
+SerialisasiStorage ..> BankDarah : serialisasi
+SeedData ..> BankDarah : membuat seed
+KompatibilitasDarah ..> KomponenDarah : <<use>>
+KompatibilitasDarah ..> JenisKomponen : <<use>>
+
+Exception <|-- DataTidakValidException
+Exception <|-- PenyimpananException
+Exception <|-- PermintaanTidakDapatDibatalkanException
+Exception <|-- StokDarahTidakCukupException
+Exception <|-- GolonganDarahTidakCocokException
+Exception <|-- DarahKedaluwarsaException
+
+note bottom of Exception
+  Semua exception di atas adalah checked exception.
+  DataTidakValidException, PenyimpananException, dan
+  PermintaanTidakDapatDibatalkanException dilempar oleh BankDarah
+  dan BankDarahService. Tiga exception distribusi dilempar oleh
+  BankDarahService.prosesDistribusi(). PendonorTidakLayakException
+  milik Anggota 1 dilempar oleh BankDarah.terimaDonasi().
+end note
+@enduml
