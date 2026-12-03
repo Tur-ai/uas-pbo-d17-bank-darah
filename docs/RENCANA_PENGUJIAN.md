@@ -2,7 +2,7 @@
 
 Anggota 3 mengelola runner; Anggota 1 menyiapkan kasus model dan Anggota 2 menyiapkan kasus service/storage. Minimal 12 skenario otomatis harus dijalankan. Empat belas skenario berikut dapat dijadikan dasar; kelompok boleh memperluasnya mengikuti 30 skenario pada acuan.
 
-**Status seluruh baris pada template ini: belum dijalankan.** Isi hasil aktual setelah source kelompok tersedia dan runner dieksekusi.
+**Status: U01–U14 dan NF01 sudah dijalankan oleh runner terpadu `test.SistemBankDarahTest` pada lingkungan pengembangan (2026-12-03), ditambah skenario integrasi I01–I06 dan MySQL M01–M05; seluruhnya PASS.** Keluaran asli, lingkungan uji, dan perintah ada di [HASIL_PENGUJIAN.md](HASIL_PENGUJIAN.md). Kelompok wajib menjalankan ulang pada JDK/MySQL kelompok dan memperbarui catatan hasil sebelum laporan final. Pemeriksaan manual GUI belum dijalankan (lihat checklist pada HASIL_PENGUJIAN.md).
 
 | ID | Penanggung jawab kasus | Skenario | Hasil yang diharapkan |
 | --- | --- | --- | --- |
